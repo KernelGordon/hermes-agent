@@ -276,8 +276,10 @@ def wait_for_network(
             return verdict
         # The last poll ends at the limit and its check (bounded by the probe timeout) still decides: a hop
         # that answers resumes the call, because the ladder may have no cycles left and would end the turn
-        # as a provider outage while the network is back.
-        reachable = hop_reachable(agent, hop, newer_than=observed)
+        # as a provider outage while the network is back. That check reuses no verdict from before the
+        # limit (another turn's refusal may predate the hop's return); a check still running is joined.
+        cutoff = deadline if time.monotonic() >= deadline else observed
+        reachable = hop_reachable(agent, hop, newer_than=cutoff)
         observed = time.monotonic()
     if not reachable:
         _retry.offline_waited_s = cap_s
